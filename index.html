@@ -1,0 +1,1356 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>REALMEDVEDEV BARBERSHOP — Mobile Arcade</title>
+    <style>
+        :root {
+            --bg-wall: #0c0c10;
+            --bg-mirror: #18171f;
+            --panel-bg: rgba(11, 11, 15, 0.97);
+            --gold: #e5b84b;
+            --gold-bright: #ffe38e;
+            --crimson: #ff4d5a;
+            --mint: #2ce69b;
+            --cyan: #5ce1e6;
+            --text-main: #f5f3ec;
+            --text-muted: #8e8a9c;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        html, body {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #060608;
+            touch-action: none;
+            display: flex;
+            justify-content: center;
+        }
+
+        #app {
+            position: relative;
+            width: 100%;
+            max-width: 480px;
+            height: 100%;
+            background: radial-gradient(circle at 50% 42%, #24222e 0%, #121117 65%, #09090c 100%);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 0 50px rgba(0, 0, 0, 0.9);
+        }
+
+        /* Верхняя шапка с адаптированным логотипом REALMEDVEDEV */
+        header {
+            padding: max(8px, env(safe-area-inset-top)) 8px 8px;
+            background: var(--panel-bg);
+            border-bottom: 1px solid rgba(229, 184, 75, 0.3);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 4px;
+            z-index: 20;
+            flex-shrink: 0;
+        }
+
+        .brand-box {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            min-width: 0;
+            flex-shrink: 1;
+        }
+
+        .brand-logo-svg {
+            width: 24px;
+            height: 24px;
+            flex-shrink: 0;
+            filter: drop-shadow(0 0 6px rgba(229, 184, 75, 0.45));
+        }
+
+        .brand-texts {
+            display: flex;
+            flex-direction: column;
+            line-height: 1.05;
+            min-width: 0;
+        }
+
+        .brand-title {
+            font-weight: 900;
+            font-size: 0.62rem;
+            letter-spacing: 0.3px;
+            color: var(--gold);
+            white-space: nowrap;
+        }
+
+        .brand-sub {
+            font-size: 0.46rem;
+            letter-spacing: 1.1px;
+            color: var(--text-muted);
+            font-weight: 700;
+        }
+
+        .stats-row {
+            display: flex;
+            gap: 3px;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .pill {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 3px 5px;
+            border-radius: 10px;
+            font-size: 0.64rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 2px;
+            white-space: nowrap;
+        }
+
+        .pill-money { color: var(--mint); border-color: rgba(44, 230, 155, 0.25); }
+        .pill-combo { color: var(--gold); }
+        .pill-rep { color: var(--cyan); }
+
+        .shop-toggle {
+            background: linear-gradient(135deg, var(--gold), #c79628);
+            color: #0c0c10;
+            border: none;
+            border-radius: 10px;
+            padding: 4px 6px;
+            font-weight: 900;
+            font-size: 0.6rem;
+            cursor: pointer;
+            white-space: nowrap;
+            box-shadow: 0 2px 10px rgba(229, 184, 75, 0.35);
+        }
+
+        /* Карточка текущего клиента */
+        #order-strip {
+            background: rgba(15, 14, 20, 0.88);
+            backdrop-filter: blur(8px);
+            margin: 6px 10px 0;
+            padding: 7px 10px;
+            border-radius: 12px;
+            border: 1px solid rgba(229, 184, 75, 0.25);
+            z-index: 15;
+            pointer-events: none;
+            flex-shrink: 0;
+        }
+
+        .order-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 5px;
+        }
+
+        #client-name {
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .badges-right {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+        }
+
+        #salon-rank-badge {
+            font-size: 0.62rem;
+            padding: 2px 6px;
+            border-radius: 6px;
+            background: rgba(92, 225, 230, 0.14);
+            color: var(--cyan);
+            font-weight: 700;
+        }
+
+        #client-badge {
+            font-size: 0.62rem;
+            padding: 2px 6px;
+            border-radius: 6px;
+            background: rgba(229, 184, 75, 0.18);
+            color: var(--gold);
+            font-weight: 700;
+        }
+
+        .tasks-chips {
+            display: flex;
+            flex-wrap: nowrap;
+            justify-content: space-between;
+            gap: 4px;
+        }
+
+        .chip {
+            font-size: 0.66rem;
+            padding: 3px 4px;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--text-main);
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            white-space: nowrap;
+            flex: 1;
+            text-align: center;
+            transition: all 0.2s;
+        }
+
+        .chip.active-task {
+            border-color: var(--gold);
+            background: rgba(229, 184, 75, 0.2);
+        }
+
+        .chip.done {
+            background: rgba(44, 230, 155, 0.14);
+            border-color: rgba(44, 230, 155, 0.35);
+            color: var(--mint);
+            text-decoration: line-through;
+        }
+
+        .patience-track {
+            width: 100%;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 4px;
+            margin-top: 6px;
+            overflow: hidden;
+        }
+
+        #patience-fill {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, var(--crimson), var(--gold), var(--mint));
+            transition: width 0.1s linear;
+        }
+
+        #canvas-wrap {
+            position: relative;
+            flex: 1;
+            width: 100%;
+            min-height: 0;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Нижняя панель инструментов */
+        #toolbar {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+            padding: 8px 10px max(10px, env(safe-area-inset-bottom));
+            background: var(--panel-bg);
+            border-top: 1px solid rgba(229, 184, 75, 0.3);
+            z-index: 20;
+            flex-shrink: 0;
+        }
+
+        .tool-btn {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1.5px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 7px 2px;
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            transition: transform 0.1s, border-color 0.15s, background 0.15s;
+        }
+
+        .tool-btn:active {
+            transform: scale(0.94);
+        }
+
+        .tool-btn.active {
+            border-color: var(--gold);
+            background: rgba(229, 184, 75, 0.2);
+            box-shadow: 0 0 12px rgba(229, 184, 75, 0.25);
+        }
+
+        .tool-icon { font-size: 1.28rem; line-height: 1.1; }
+        .tool-name { font-size: 0.66rem; font-weight: 700; }
+        .tool-sub { font-size: 0.56rem; color: var(--text-muted); }
+
+        /* Модальное окно магазина с вкладками: Инструменты и Империя (Endgame) */
+        #shop-modal {
+            position: absolute;
+            inset: 0;
+            background: rgba(9, 9, 13, 0.98);
+            backdrop-filter: blur(12px);
+            z-index: 50;
+            display: none;
+            flex-direction: column;
+            padding: 16px 12px;
+        }
+
+        .shop-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            border-bottom: 1px solid rgba(229, 184, 75, 0.25);
+            padding-bottom: 10px;
+            flex-shrink: 0;
+        }
+
+        .shop-header h2 {
+            color: var(--gold);
+            font-size: 1rem;
+            letter-spacing: 1px;
+        }
+
+        .shop-money-tag {
+            color: var(--mint);
+            font-weight: 800;
+            font-size: 0.85rem;
+            background: rgba(44, 230, 155, 0.12);
+            padding: 4px 10px;
+            border-radius: 12px;
+        }
+
+        .close-btn {
+            background: rgba(255,255,255,0.1);
+            border: none;
+            color: #fff;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            font-size: 0.95rem;
+            font-weight: bold;
+        }
+
+        .shop-tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 12px;
+            flex-shrink: 0;
+        }
+
+        .tab-btn {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            color: var(--text-muted);
+            padding: 8px;
+            border-radius: 10px;
+            font-weight: 800;
+            font-size: 0.78rem;
+        }
+
+        .tab-btn.active {
+            background: rgba(229, 184, 75, 0.2);
+            border-color: var(--gold);
+            color: var(--gold);
+        }
+
+        #upgrades-container {
+            flex: 1;
+            overflow-y: auto;
+            padding-right: 2px;
+        }
+
+        .upgrade-card {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            border-radius: 12px;
+            padding: 11px;
+            margin-bottom: 9px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .upg-info h4 { font-size: 0.86rem; margin-bottom: 3px; color: var(--text-main); }
+        .upg-info p { font-size: 0.71rem; color: var(--text-muted); line-height: 1.3; }
+        .upg-lvl { font-size: 0.68rem; color: var(--gold); font-weight: 800; margin-top: 4px; }
+
+        .buy-btn {
+            background: var(--mint);
+            color: #0b0b0f;
+            border: none;
+            border-radius: 10px;
+            padding: 9px 10px;
+            font-weight: 900;
+            font-size: 0.76rem;
+            min-width: 78px;
+            flex-shrink: 0;
+        }
+
+        .buy-btn.prestige-btn {
+            background: linear-gradient(135deg, var(--gold), #d99b26);
+        }
+
+        .buy-btn:disabled {
+            background: rgba(255,255,255,0.09);
+            color: var(--text-muted);
+        }
+
+        /* Стартовый экран с большим эмблемным логотипом REALMEDVEDEV */
+        #overlay {
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at center, #1b1924 0%, #09090c 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 20px;
+            z-index: 100;
+        }
+
+        .hero-logo {
+            width: 110px;
+            height: 110px;
+            margin-bottom: 12px;
+            filter: drop-shadow(0 0 20px rgba(229, 184, 75, 0.4));
+        }
+
+        #overlay h1 {
+            font-size: 1.65rem;
+            letter-spacing: 3px;
+            color: var(--gold);
+            font-weight: 900;
+            margin-bottom: 4px;
+        }
+
+        .subtitle-tag {
+            font-size: 0.75rem;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 18px;
+            font-weight: 700;
+        }
+
+        #overlay p {
+            font-size: 0.86rem;
+            color: #c8c4d4;
+            line-height: 1.5;
+            margin-bottom: 24px;
+            max-width: 310px;
+        }
+
+        .btn-start {
+            background: linear-gradient(135deg, var(--gold), #c79628);
+            color: #0c0c10;
+            border: none;
+            padding: 15px 38px;
+            font-size: 0.98rem;
+            font-weight: 900;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            border-radius: 14px;
+            box-shadow: 0 8px 25px rgba(229, 184, 75, 0.4);
+        }
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <header>
+        <div class="brand-box">
+            <!-- Фирменный логотип REALMEDVEDEV BARBERSHOP -->
+            <svg class="brand-logo-svg" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="50" cy="50" r="46" fill="#14131a" stroke="#e5b84b" stroke-width="4"/>
+                <circle cx="28" cy="28" r="10" fill="#e5b84b"/>
+                <circle cx="72" cy="28" r="10" fill="#e5b84b"/>
+                <circle cx="28" cy="28" r="5" fill="#14131a"/>
+                <circle cx="72" cy="28" r="5" fill="#14131a"/>
+                <polygon points="50,20 76,36 72,68 50,82 28,68 24,36" fill="#252330" stroke="#e5b84b" stroke-width="3.5"/>
+                <polygon points="34,45 43,47 37,51" fill="#ffe38e"/>
+                <polygon points="66,45 57,47 63,51" fill="#ffe38e"/>
+                <polygon points="50,52 60,64 50,74 40,64" fill="#14131a" stroke="#e5b84b" stroke-width="2"/>
+                <polygon points="45,57 55,57 50,63" fill="#e5b84b"/>
+                <line x1="20" y1="84" x2="80" y2="84" stroke="#e5b84b" stroke-width="3" stroke-linecap="round"/>
+            </svg>
+            <div class="brand-texts">
+                <span class="brand-title">REALMEDVEDEV</span>
+                <span class="brand-sub">BARBERSHOP</span>
+            </div>
+        </div>
+
+        <div class="stats-row">
+            <div class="pill pill-money">💵$<span id="money-val">0</span></div>
+            <div class="pill pill-combo">🔥x<span id="combo-val">1</span></div>
+            <div class="pill pill-rep">⭐<span id="rep-val">100</span>%</div>
+            <button class="shop-toggle" onclick="toggleShop(true)">АПГРЕЙД</button>
+        </div>
+    </header>
+
+    <div id="order-strip">
+        <div class="order-top">
+            <div id="client-name">Гость салона</div>
+            <div class="badges-right">
+                <span id="salon-rank-badge">Точка #1</span>
+                <span id="client-badge">СТАНДАРТ</span>
+            </div>
+        </div>
+        <div class="tasks-chips" id="tasks-list"></div>
+        <div class="patience-track">
+            <div id="patience-fill"></div>
+        </div>
+    </div>
+
+    <div id="canvas-wrap">
+        <canvas id="gameCanvas"></canvas>
+    </div>
+
+    <div id="toolbar">
+        <button class="tool-btn active" data-tool="clipper" onclick="selectTool('clipper')">
+            <span class="tool-icon">💈</span>
+            <span class="tool-name">Машинка</span>
+            <span class="tool-sub">Виски</span>
+        </button>
+        <button class="tool-btn" data-tool="scissors" onclick="selectTool('scissors')">
+            <span class="tool-icon">✂️</span>
+            <span class="tool-name">Ножницы</span>
+            <span class="tool-sub">Топ / Верх</span>
+        </button>
+        <button class="tool-btn" data-tool="razor" onclick="selectTool('razor')">
+            <span class="tool-icon">🪒</span>
+            <span class="tool-name">Опаска</span>
+            <span class="tool-sub">Борода</span>
+        </button>
+        <button class="tool-btn" data-tool="wax" onclick="selectTool('wax')">
+            <span class="tool-icon">🧴</span>
+            <span class="tool-name">Воск</span>
+            <span class="tool-sub">Укладка</span>
+        </button>
+    </div>
+
+    <!-- Магазин прокачки (15 уровней + Империя) -->
+    <div id="shop-modal">
+        <div class="shop-header">
+            <h2>REALMEDVEDEV SHOP</h2>
+            <span class="shop-money-tag">💵 $<span id="shop-money-val">0</span></span>
+            <button class="close-btn" onclick="toggleShop(false)">✕</button>
+        </div>
+        <div class="shop-tabs">
+            <button class="tab-btn active" id="tab-tools" onclick="switchTab('tools')">⚡ Прокачка (15 ур.)</button>
+            <button class="tab-btn" id="tab-empire" onclick="switchTab('empire')">👑 Империя & Бонусы</button>
+        </div>
+        <div id="upgrades-container"></div>
+    </div>
+
+    <!-- Стартовый экран -->
+    <div id="overlay">
+        <svg class="hero-logo" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="50" cy="50" r="46" fill="#14131a" stroke="#e5b84b" stroke-width="3.5"/>
+            <circle cx="28" cy="28" r="10" fill="#e5b84b"/>
+            <circle cx="72" cy="28" r="10" fill="#e5b84b"/>
+            <circle cx="28" cy="28" r="5" fill="#14131a"/>
+            <circle cx="72" cy="28" r="5" fill="#14131a"/>
+            <polygon points="50,20 76,36 72,68 50,82 28,68 24,36" fill="#252330" stroke="#e5b84b" stroke-width="3.5"/>
+            <polygon points="34,45 43,47 37,51" fill="#ffe38e"/>
+            <polygon points="66,45 57,47 63,51" fill="#ffe38e"/>
+            <polygon points="50,52 60,64 50,74 40,64" fill="#14131a" stroke="#e5b84b" stroke-width="2"/>
+            <polygon points="45,57 55,57 50,63" fill="#e5b84b"/>
+            <line x1="22" y1="84" x2="78" y2="84" stroke="#e5b84b" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+        <h1>REALMEDVEDEV</h1>
+        <div class="subtitle-tag">BARBERSHOP</div>
+        <p>Прокачивайте инструменты до 15 уровня, открывайте новые барбершопы сети REALMEDVEDEV и станьте легендой индустрии!</p>
+        <button class="btn-start" onclick="startGame()">Открыть смену</button>
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const wrap = document.getElementById('canvas-wrap');
+
+    function haptic(ms = 12) {
+        if (navigator.vibrate) {
+            try { navigator.vibrate(ms); } catch (e) {}
+        }
+    }
+
+    const AudioSys = {
+        ctx: null,
+        init() {
+            if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+            if (this.ctx.state === 'suspended') this.ctx.resume();
+        },
+        tone(freq, type, dur, vol = 0.08) {
+            if (!this.ctx) return;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+            gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + dur);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start();
+            osc.stop(this.ctx.currentTime + dur);
+        },
+        buzz() { this.tone(115 + Math.random() * 25, 'sawtooth', 0.07, 0.04); },
+        snip() { this.tone(850 + Math.random() * 200, 'triangle', 0.05, 0.05); },
+        scrape() { this.tone(320 + Math.random() * 80, 'sine', 0.05, 0.05); },
+        spray() { this.tone(1300, 'sine', 0.1, 0.04); },
+        cash() {
+            this.tone(587.33, 'sine', 0.14, 0.1);
+            setTimeout(() => this.tone(880, 'sine', 0.28, 0.1), 90);
+        },
+        error() { this.tone(140, 'sawtooth', 0.22, 0.12); }
+    };
+
+    const state = {
+        running: false,
+        paused: false,
+        activeTab: 'tools',
+        money: 0,
+        combo: 1,
+        reputation: 100,
+        clientsServed: 0,
+        tool: 'clipper',
+        pointer: { x: 0, y: 0, active: false },
+        particles: [],
+        texts: [],
+        client: null,
+        poleOffset: 0,
+        passiveTimer: 0,
+        upgrades: {
+            blade: { name: "🗡️ Алмазные ножи", desc: "Увеличивает радиус захвата инструментов", lvl: 1, max: 15, cost: 40, mult: 1.38 },
+            waxPower: { name: "🧴 Премиум-стайлинг", desc: "Ускоряет нанесение воска и укладку", lvl: 1, max: 15, cost: 45, mult: 1.38 },
+            chair: { name: "💺 Кресла Takara Belmont", desc: "Увеличивает запас терпения всех клиентов", lvl: 1, max: 15, cost: 50, mult: 1.40 },
+            price: { name: "💎 Прайс топ-барбера", desc: "+15% к базовой стоимости каждой стрижки", lvl: 1, max: 15, cost: 60, mult: 1.42 },
+            coffee: { name: "☕ Крафтовый бар & Виски", desc: "+20% к чаевым за быструю работу", lvl: 1, max: 15, cost: 65, mult: 1.42 },
+            vipChance: { name: "👑 Медиа-реклама", desc: "Повышает шанс прихода богатых VIP-гостей", lvl: 1, max: 15, cost: 80, mult: 1.45 },
+            apprentice: { name: "💈 Стажеры в зале", desc: "Пассивный доход каждую секунду прямо во время стрижки", lvl: 0, max: 15, cost: 100, mult: 1.48 }
+        },
+        empire: {
+            branches: { name: "🏢 Новый филиал REALMEDVEDEV", desc: "Открыть новую точку сети! Навсегда умножает весь доход на x1.5", count: 1, cost: 2500, mult: 2.4 },
+            goldenRazor: { name: "✨ Золотая опаска (Скин)", desc: "Легендарное золотое свечение инструмента и +25% к комбо-бонусу", bought: false, cost: 5000 },
+            repBoost: { name: "⭐ VIP-PR кампания", desc: "Мгновенно восстанавливает репутацию салона до 100%", cost: 300 }
+        }
+    };
+
+    const NAMES = [
+        "Артур", "Макс", "Дэн", "Виктор", "Алекс", "Тимур", "Руслан", "Кирилл", "Марк", "Давид", "Илья"
+    ];
+    const SKINS = ["#f6d0b1", "#e4b378", "#c98d4e", "#965d2d", "#ffdfc4"];
+    const HAIRS = ["#141418", "#3a2c28", "#694732", "#b8823e", "#9a9da6", "#24130a"];
+
+    function getScale() {
+        return Math.min(1, Math.max(0.68, canvas.height / 430));
+    }
+
+    function resize() {
+        canvas.width = wrap.clientWidth;
+        canvas.height = wrap.clientHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    function getToolRadius() {
+        return (26 + (state.upgrades.blade.lvl - 1) * 2.6) * getScale();
+    }
+
+    function spawnClient() {
+        const vipProb = 0.18 + (state.upgrades.vipChance.lvl - 1) * 0.045;
+        const isVip = Math.random() < vipProb;
+        const skin = SKINS[Math.floor(Math.random() * SKINS.length)];
+        const hairColor = HAIRS[Math.floor(Math.random() * HAIRS.length)];
+        const name = NAMES[Math.floor(Math.random() * NAMES.length)];
+
+        const hasSides = true;
+        const hasTop = Math.random() > 0.18;
+        const hasBeard = isVip || Math.random() > 0.22;
+
+        const hairs = [];
+
+        if (hasSides) {
+            for (let i = 0; i < 34; i++) {
+                const side = i % 2 === 0 ? -1 : 1;
+                hairs.push({
+                    zone: 'sides',
+                    tool: 'clipper',
+                    ox: side * (64 + Math.random() * 14),
+                    oy: -38 + Math.random() * 58,
+                    len: 15 + Math.random() * 6,
+                    angle: side * 0.45,
+                    cut: false
+                });
+            }
+        }
+
+        if (hasTop) {
+            for (let i = 0; i < 38; i++) {
+                hairs.push({
+                    zone: 'top',
+                    tool: 'scissors',
+                    ox: -56 + Math.random() * 112,
+                    oy: -88 - Math.random() * 24,
+                    len: 22 + Math.random() * 10,
+                    angle: (Math.random() - 0.5) * 0.65,
+                    cut: false
+                });
+            }
+        }
+
+        if (hasBeard) {
+            for (let i = 0; i < 40; i++) {
+                const a = Math.PI * 0.15 + Math.random() * Math.PI * 0.7;
+                const r = 60 + Math.random() * 14;
+                hairs.push({
+                    zone: 'beard',
+                    tool: 'razor',
+                    ox: Math.cos(a) * r,
+                    oy: 16 + Math.sin(a) * r * 0.95,
+                    len: 15 + Math.random() * 6,
+                    angle: a,
+                    cut: false
+                });
+            }
+        }
+
+        const patienceBonus = (state.upgrades.chair.lvl - 1) * 10;
+        const priceMult = 1 + (state.upgrades.price.lvl - 1) * 0.15;
+        const baseReward = ((isVip ? 85 : 45) + (hasTop ? 15 : 0) + (hasBeard ? 20 : 0)) * priceMult;
+
+        state.client = {
+            name: isVip ? `${name} (VIP)` : name,
+            isVip,
+            skin,
+            hairColor,
+            hairs,
+            hasSides,
+            hasTop,
+            hasBeard,
+            styled: 0,
+            patience: 100 + patienceBonus,
+            maxPatience: 100 + patienceBonus,
+            hurtFlash: 0,
+            reward: Math.round(baseReward)
+        };
+
+        selectTool('clipper');
+        updateOrderUI();
+    }
+
+    function selectTool(tool) {
+        state.tool = tool;
+        document.querySelectorAll('.tool-btn').forEach(b => {
+            b.classList.toggle('active', b.dataset.tool === tool);
+        });
+        haptic(8);
+        updateOrderUI();
+    }
+
+    function toggleShop(open) {
+        state.paused = open;
+        const modal = document.getElementById('shop-modal');
+        modal.style.display = open ? 'flex' : 'none';
+        if (open) renderShop();
+    }
+
+    function switchTab(tab) {
+        state.activeTab = tab;
+        document.getElementById('tab-tools').classList.toggle('active', tab === 'tools');
+        document.getElementById('tab-empire').classList.toggle('active', tab === 'empire');
+        renderShop();
+    }
+
+    function renderShop() {
+        document.getElementById('shop-money-val').textContent = state.money.toLocaleString('ru-RU');
+        const container = document.getElementById('upgrades-container');
+        container.innerHTML = '';
+
+        if (state.activeTab === 'tools') {
+            for (const [key, u] of Object.entries(state.upgrades)) {
+                const isMax = u.lvl >= u.max;
+                const canBuy = !isMax && state.money >= u.cost;
+                const card = document.createElement('div');
+                card.className = 'upgrade-card';
+                card.innerHTML = `
+                    <div class="upg-info">
+                        <h4>${u.name}</h4>
+                        <p>${u.desc}</p>
+                        <div class="upg-lvl">Уровень ${u.lvl} / ${u.max}</div>
+                    </div>
+                    <button class="buy-btn" ${canBuy ? '' : 'disabled'} onclick="buyUpgrade('${key}')">
+                        ${isMax ? 'МАКС' : '$' + u.cost.toLocaleString('ru-RU')}
+                    </button>
+                `;
+                container.appendChild(card);
+            }
+        } else {
+            const b = state.empire.branches;
+            const canBranch = state.money >= b.cost;
+            container.innerHTML += `
+                <div class="upgrade-card">
+                    <div class="upg-info">
+                        <h4>${b.name}</h4>
+                        <p>${b.desc}</p>
+                        <div class="upg-lvl">Открыто филиалов: ${b.count} (Доход x${Math.pow(1.5, b.count - 1).toFixed(2)})</div>
+                    </div>
+                    <button class="buy-btn prestige-btn" ${canBranch ? '' : 'disabled'} onclick="buyEmpire('branch')">
+                        $${b.cost.toLocaleString('ru-RU')}
+                    </button>
+                </div>
+            `;
+
+            const gr = state.empire.goldenRazor;
+            const canRazor = !gr.bought && state.money >= gr.cost;
+            container.innerHTML += `
+                <div class="upgrade-card">
+                    <div class="upg-info">
+                        <h4>${gr.name}</h4>
+                        <p>${gr.desc}</p>
+                        <div class="upg-lvl">${gr.bought ? 'АКТИВИРОВАНО' : 'Эксклюзив REALMEDVEDEV'}</div>
+                    </div>
+                    <button class="buy-btn prestige-btn" ${canRazor ? '' : 'disabled'} onclick="buyEmpire('goldenRazor')">
+                        ${gr.bought ? 'КУПЛЕНО' : '$' + gr.cost.toLocaleString('ru-RU')}
+                    </button>
+                </div>
+            `;
+
+            const rb = state.empire.repBoost;
+            const canRep = state.reputation < 100 && state.money >= rb.cost;
+            container.innerHTML += `
+                <div class="upgrade-card">
+                    <div class="upg-info">
+                        <h4>${rb.name}</h4>
+                        <p>${rb.desc}</p>
+                        <div class="upg-lvl">Текущая репутация: ${Math.round(state.reputation)}%</div>
+                    </div>
+                    <button class="buy-btn" ${canRep ? '' : 'disabled'} onclick="buyEmpire('repBoost')">
+                        $${rb.cost}
+                    </button>
+                </div>
+            `;
+        }
+    }
+
+    function buyUpgrade(key) {
+        const u = state.upgrades[key];
+        if (u.lvl >= u.max || state.money < u.cost) return;
+        state.money -= u.cost;
+        u.lvl++;
+        u.cost = Math.round(u.cost * u.mult);
+        AudioSys.cash();
+        haptic(25);
+        updateStatsUI();
+        renderShop();
+    }
+
+    function buyEmpire(type) {
+        if (type === 'branch') {
+            const b = state.empire.branches;
+            if (state.money < b.cost) return;
+            state.money -= b.cost;
+            b.count++;
+            b.cost = Math.round(b.cost * b.mult);
+            document.getElementById('salon-rank-badge').textContent = `Точка #${b.count}`;
+        } else if (type === 'goldenRazor') {
+            const gr = state.empire.goldenRazor;
+            if (gr.bought || state.money < gr.cost) return;
+            state.money -= gr.cost;
+            gr.bought = true;
+        } else if (type === 'repBoost') {
+            const rb = state.empire.repBoost;
+            if (state.reputation >= 100 || state.money < rb.cost) return;
+            state.money -= rb.cost;
+            state.reputation = 100;
+        }
+        AudioSys.cash();
+        haptic(35);
+        updateStatsUI();
+        renderShop();
+    }
+
+    function startGame() {
+        AudioSys.init();
+        resize();
+        document.getElementById('overlay').style.display = 'none';
+        state.money = 0;
+        state.combo = 1;
+        state.reputation = 100;
+        state.clientsServed = 0;
+        state.running = true;
+        state.paused = false;
+        updateStatsUI();
+        spawnClient();
+        lastTime = performance.now();
+        requestAnimationFrame(loop);
+    }
+
+    function gameOver() {
+        state.running = false;
+        haptic(100);
+        const ov = document.getElementById('overlay');
+        ov.innerHTML = `
+            <h1>СМЕНА ЗАКРЫТА</h1>
+            <div class="subtitle-tag">Репутация упала до нуля</div>
+            <p>Обслужено клиентов: <b>${state.clientsServed}</b><br>Филиалов сети: <b>${state.empire.branches.count}</b><br>Заработано в кассу: <b style="color:#2ce69b">$${state.money.toLocaleString('ru-RU')}</b></p>
+            <button class="btn-start" onclick="startGame()">Открыть новую смену</button>
+        `;
+        ov.style.display = 'flex';
+    }
+
+    function handleTouch(e) {
+        const rect = canvas.getBoundingClientRect();
+        const isTouch = e.touches && e.touches.length > 0;
+        const clientX = isTouch ? e.touches[0].clientX : e.clientX;
+        const clientY = isTouch ? e.touches[0].clientY : e.clientY;
+        state.pointer.x = clientX - rect.left;
+        state.pointer.y = (clientY - rect.top) - (isTouch ? 36 : 0);
+    }
+
+    canvas.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        state.pointer.active = true;
+        handleTouch(e);
+    }, { passive: false });
+
+    canvas.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        handleTouch(e);
+    }, { passive: false });
+
+    window.addEventListener('touchend', () => { state.pointer.active = false; });
+
+    canvas.addEventListener('mousedown', (e) => { state.pointer.active = true; handleTouch(e); });
+    canvas.addEventListener('mousemove', handleTouch);
+    window.addEventListener('mouseup', () => { state.pointer.active = false; });
+
+    function addText(x, y, text, color) {
+        state.texts.push({ x, y, text, color, life: 1.0 });
+    }
+
+    function addParticles(x, y, color, n = 3) {
+        for (let i = 0; i < n; i++) {
+            state.particles.push({
+                x, y,
+                vx: (Math.random() - 0.5) * 4.5,
+                vy: -Math.random() * 2.5 - 1,
+                color,
+                size: 2.5 + Math.random() * 3,
+                life: 1.0
+            });
+        }
+    }
+
+    function updateOrderUI() {
+        const c = state.client;
+        if (!c) return;
+        document.getElementById('client-name').textContent = c.name;
+        const badge = document.getElementById('client-badge');
+        badge.textContent = c.isVip ? '👑 VIP x1.8' : 'СТАНДАРТ';
+        badge.style.background = c.isVip ? 'rgba(229, 184, 75, 0.35)' : 'rgba(255,255,255,0.08)';
+
+        const sides = c.hairs.filter(h => h.zone === 'sides' && !h.cut).length;
+        const top = c.hairs.filter(h => h.zone === 'top' && !h.cut).length;
+        const beard = c.hairs.filter(h => h.zone === 'beard' && !h.cut).length;
+
+        let html = '';
+        if (c.hasSides) {
+            html += `<div class="chip ${sides === 0 ? 'done' : (state.tool === 'clipper' ? 'active-task' : '')}">
+                💈 Виски ${sides === 0 ? '✓' : sides}
+            </div>`;
+        }
+        if (c.hasTop) {
+            html += `<div class="chip ${top === 0 ? 'done' : (state.tool === 'scissors' ? 'active-task' : '')}">
+                ✂️ Топ ${top === 0 ? '✓' : top}
+            </div>`;
+        }
+        if (c.hasBeard) {
+            html += `<div class="chip ${beard === 0 ? 'done' : (state.tool === 'razor' ? 'active-task' : '')}">
+                🪒 Борода ${beard === 0 ? '✓' : beard}
+            </div>`;
+        }
+        const allCut = sides === 0 && top === 0 && beard === 0;
+        html += `<div class="chip ${c.styled >= 100 ? 'done' : (state.tool === 'wax' ? 'active-task' : '')}">
+            🧴 Воск ${allCut ? Math.floor(c.styled) + '%' : ''}
+        </div>`;
+
+        document.getElementById('tasks-list').innerHTML = html;
+    }
+
+    function formatShortMoney(n) {
+        if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M';
+        if (n >= 10000) return (n / 1000).toFixed(1) + 'K';
+        return n;
+    }
+
+    function updateStatsUI() {
+        document.getElementById('money-val').textContent = formatShortMoney(state.money);
+        document.getElementById('combo-val').textContent = state.combo;
+        document.getElementById('rep-val').textContent = Math.max(0, Math.round(state.reputation));
+    }
+
+    function getClientCenter() {
+        const s = getScale();
+        return {
+            cx: canvas.width / 2,
+            cy: canvas.height * 0.48,
+            s
+        };
+    }
+
+    function processWork() {
+        const c = state.client;
+        if (!c || !state.pointer.active) return;
+
+        const { cx, cy, s } = getClientCenter();
+        const px = state.pointer.x;
+        const py = state.pointer.y;
+        const r = getToolRadius();
+
+        let didCut = false;
+        let wrongTool = false;
+
+        for (let h of c.hairs) {
+            if (h.cut) continue;
+            const hx = cx + h.ox * s;
+            const hy = cy + h.oy * s;
+            if (Math.hypot(px - hx, py - hy) < r) {
+                if (h.tool === state.tool) {
+                    h.cut = true;
+                    didCut = true;
+                    addParticles(hx, hy, c.hairColor, 2);
+                } else if (state.tool !== 'wax') {
+                    wrongTool = true;
+                }
+            }
+        }
+
+        if (didCut) {
+            haptic(10);
+            if (state.tool === 'clipper') AudioSys.buzz();
+            if (state.tool === 'scissors') AudioSys.snip();
+            if (state.tool === 'razor') AudioSys.scrape();
+            updateOrderUI();
+        } else if (wrongTool && Math.random() < 0.14) {
+            c.hurtFlash = 1.0;
+            c.patience -= 7;
+            state.combo = 1;
+            AudioSys.error();
+            haptic(35);
+            addText(px, py - 24, "Смени инструмент!", "#ff4d5a");
+            updateStatsUI();
+        }
+
+        const uncut = c.hairs.filter(h => !h.cut).length;
+        if (state.tool === 'wax' && uncut === 0) {
+            if (Math.hypot(px - cx, py - (cy - 40 * s)) < 90 * s) {
+                const waxSpeed = 3.8 + (state.upgrades.waxPower.lvl - 1) * 0.55;
+                c.styled = Math.min(100, c.styled + waxSpeed);
+                if (Math.random() < 0.35) {
+                    AudioSys.spray();
+                    haptic(6);
+                    addParticles(px, py, "#ffe38e", 2);
+                }
+                updateOrderUI();
+                if (c.styled >= 100) finishClient();
+            }
+        }
+    }
+
+    function finishClient() {
+        const c = state.client;
+        const coffeeMult = 1 + (state.upgrades.coffee.lvl - 1) * 0.20;
+        const branchMult = Math.pow(1.5, state.empire.branches.count - 1);
+        const razorBonus = state.empire.goldenRazor.bought ? 1.25 : 1.0;
+
+        const speedTip = Math.round((c.patience / c.maxPatience) * 25 * coffeeMult);
+        const total = Math.round((c.reward + speedTip) * state.combo * branchMult * razorBonus);
+
+        state.money += total;
+        state.clientsServed++;
+        state.combo = Math.min(8, state.combo + 1);
+        state.reputation = Math.min(100, state.reputation + 5);
+
+        AudioSys.cash();
+        haptic(40);
+        addText(canvas.width / 2, canvas.height * 0.22, `+$${total.toLocaleString('ru-RU')} ТОП ФЕЙД!`, "#2ce69b");
+        updateStatsUI();
+        spawnClient();
+    }
+
+    function drawBarberPole(x, y, w, h) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, 7);
+        ctx.clip();
+
+        ctx.fillStyle = "#f4f1ea";
+        ctx.fillRect(x, y, w, h);
+
+        const step = 20;
+        state.poleOffset = (state.poleOffset + 0.7) % (step * 3);
+
+        for (let sy = y - step * 3 + state.poleOffset; sy < y + h + step; sy += step) {
+            ctx.fillStyle = "#ff4d5a";
+            ctx.beginPath();
+            ctx.moveTo(x, sy);
+            ctx.lineTo(x + w, sy - 9);
+            ctx.lineTo(x + w, sy - 3);
+            ctx.lineTo(x, sy + 6);
+            ctx.fill();
+
+            ctx.fillStyle = "#2b4c7e";
+            ctx.beginPath();
+            ctx.moveTo(x, sy + 10);
+            ctx.lineTo(x + w, sy + 1);
+            ctx.lineTo(x + w, sy + 7);
+            ctx.lineTo(x, sy + 16);
+            ctx.fill();
+        }
+        ctx.restore();
+
+        ctx.fillStyle = "#e5b84b";
+        ctx.fillRect(x - 2, y - 4, w + 4, 5);
+        ctx.fillRect(x - 2, y + h - 1, w + 4, 5);
+    }
+
+    function drawClient() {
+        const c = state.client;
+        if (!c) return;
+
+        const { cx, cy, s } = getClientCenter();
+
+        const glow = ctx.createRadialGradient(cx, cy - 15 * s, 30 * s, cx, cy - 15 * s, 165 * s);
+        glow.addColorStop(0, "rgba(229, 184, 75, 0.16)");
+        glow.addColorStop(0.55, "rgba(255, 255, 255, 0.08)");
+        glow.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(cx, cy - 15 * s, 165 * s, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Пеньюар без надписей
+        ctx.fillStyle = "#14131a";
+        ctx.beginPath();
+        ctx.ellipse(cx, cy + 150 * s, 118 * s, 78 * s, 0, Math.PI, 0);
+        ctx.fill();
+        ctx.strokeStyle = c.isVip ? "#ffe38e" : "#e5b84b";
+        ctx.lineWidth = 2.5 * s;
+        ctx.stroke();
+
+        // Шея
+        ctx.fillStyle = c.skin;
+        ctx.fillRect(cx - 26 * s, cy + 56 * s, 52 * s, 46 * s);
+
+        // Уши
+        ctx.beginPath();
+        ctx.ellipse(cx - 67 * s, cy - 5 * s, 12 * s, 21 * s, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx + 67 * s, cy - 5 * s, 12 * s, 21 * s, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Голова
+        ctx.beginPath();
+        ctx.ellipse(cx, cy - 10 * s, 66 * s, 84 * s, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (c.hurtFlash > 0) {
+            ctx.fillStyle = `rgba(255, 77, 90, ${c.hurtFlash * 0.45})`;
+            ctx.beginPath();
+            ctx.ellipse(cx, cy - 10 * s, 66 * s, 84 * s, 0, 0, Math.PI * 2);
+            ctx.fill();
+            c.hurtFlash = Math.max(0, c.hurtFlash - 0.05);
+        }
+
+        // Базовая стрижка
+        ctx.fillStyle = c.hairColor;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy - 74 * s, 57 * s, 26 * s, 0, Math.PI, 0);
+        ctx.fill();
+
+        // Блеск воска
+        if (c.styled > 0) {
+            ctx.strokeStyle = `rgba(255, 227, 142, ${c.styled / 110})`;
+            ctx.lineWidth = 4.5 * s;
+            ctx.beginPath();
+            ctx.arc(cx, cy - 70 * s, 46 * s, Math.PI * 1.15, Math.PI * 1.85);
+            ctx.stroke();
+        }
+
+        // Брови и глаза / VIP-очки
+        ctx.fillStyle = "#141418";
+        ctx.fillRect(cx - 35 * s, cy - 28 * s, 21 * s, 5 * s);
+        ctx.fillRect(cx + 14 * s, cy - 28 * s, 21 * s, 5 * s);
+
+        if (c.isVip) {
+            ctx.fillStyle = "#0e0d12";
+            ctx.strokeStyle = "#ffe38e";
+            ctx.lineWidth = 2 * s;
+            ctx.beginPath();
+            ctx.roundRect(cx - 42 * s, cy - 21 * s, 34 * s, 20 * s, 6 * s);
+            ctx.roundRect(cx + 8 * s, cy - 21 * s, 34 * s, 20 * s, 6 * s);
+            ctx.fill();
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(cx - 8 * s, cy - 14 * s);
+            ctx.lineTo(cx + 8 * s, cy - 14 * s);
+            ctx.stroke();
+        } else {
+            ctx.beginPath();
+            ctx.arc(cx - 24 * s, cy - 12 * s, 5 * s, 0, Math.PI * 2);
+            ctx.arc(cx + 24 * s, cy - 12 * s, 5 * s, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Нос и рот
+        ctx.strokeStyle = "rgba(0,0,0,0.32)";
+        ctx.lineWidth = 2 * s;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - 12 * s);
+        ctx.lineTo(cx - 4 * s, cy + 12 * s);
+        ctx.lineTo(cx + 4 * s, cy + 12 * s);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(cx, cy + 32 * s, 14 * s, 0.1 * Math.PI, 0.9 * Math.PI);
+        ctx.stroke();
+
+        // Волосы для стрижки
+        for (let h of c.hairs) {
+            if (h.cut) continue;
+            const hx = cx + h.ox * s;
+            const hy = cy + h.oy * s;
+            const ex = hx + Math.cos(h.angle - Math.PI / 2) * h.len * s;
+            const ey = hy + Math.sin(h.angle - Math.PI / 2) * h.len * s;
+
+            ctx.strokeStyle = c.hairColor;
+            ctx.lineWidth = (h.zone === 'beard' ? 3.5 : 4.5) * s;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(hx, hy);
+            ctx.lineTo(ex, ey);
+            ctx.stroke();
+        }
+    }
+
+    function drawActiveTool() {
+        if (!state.pointer.active) return;
+        const { x, y } = state.pointer;
+        const r = getToolRadius();
+        const icons = { clipper: "💈", scissors: "✂️", razor: "🪒", wax: "🧴" };
+        const isGolden = state.empire.goldenRazor.bought;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fillStyle = isGolden ? "rgba(255, 227, 142, 0.24)" : "rgba(229, 184, 75, 0.14)";
+        ctx.fill();
+        ctx.strokeStyle = isGolden ? "#ffe38e" : "#e5b84b";
+        ctx.lineWidth = isGolden ? 2.5 : 2;
+        ctx.stroke();
+
+        ctx.font = "26px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        const shake = state.tool === 'clipper' ? (Math.random() - 0.5) * 4 : 0;
+        ctx.fillText(icons[state.tool], x + shake, y + shake);
+        ctx.restore();
+    }
+
+    let lastTime = performance.now();
+
+    function loop(now) {
+        if (!state.running) return;
+        const dt = Math.min(0.1, (now - lastTime) / 1000);
+        lastTime = now;
+
+        if (!state.paused) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            drawBarberPole(canvas.width - 24, 14, 12, 74);
+
+            // Пассивный доход от стажеров в зале
+            if (state.upgrades.apprentice.lvl > 0) {
+                state.passiveTimer += dt;
+                if (state.passiveTimer >= 1.0) {
+                    state.passiveTimer -= 1.0;
+                    const branchMult = Math.pow(1.5, state.empire.branches.count - 1);
+                    const passiveGain = Math.round(state.upgrades.apprentice.lvl * 8 * branchMult);
+                    state.money += passiveGain;
+                    updateStatsUI();
+                }
+            }
+
+            // Таймер клиента
+            if (state.client) {
+                const c = state.client;
+                c.patience -= dt * 3.8;
+                const pct = Math.max(0, (c.patience / c.maxPatience) * 100);
+                document.getElementById('patience-fill').style.width = `${pct}%`;
+
+                if (c.patience <= 0) {
+                    state.combo = 1;
+                    state.reputation -= 20;
+                    AudioSys.error();
+                    haptic(60);
+                    addText(canvas.width / 2, canvas.height * 0.25, "Клиент ушел!", "#ff4d5a");
+                    updateStatsUI();
+                    if (state.reputation <= 0) {
+                        gameOver();
+                        return;
+                    }
+                    spawnClient();
+                }
+            }
+
+            processWork();
+            drawClient();
+
+            for (let i = state.particles.length - 1; i >= 0; i--) {
+                const p = state.particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.25;
+                p.life -= 0.03;
+                if (p.life <= 0) { state.particles.splice(i, 1); continue; }
+                ctx.fillStyle = p.color;
+                ctx.globalAlpha = p.life;
+                ctx.fillRect(p.x, p.y, p.size, p.size);
+                ctx.globalAlpha = 1;
+            }
+
+            for (let i = state.texts.length - 1; i >= 0; i--) {
+                const t = state.texts[i];
+                t.y -= 1.1;
+                t.life -= 0.022;
+                if (t.life <= 0) { state.texts.splice(i, 1); continue; }
+                ctx.save();
+                ctx.globalAlpha = t.life;
+                ctx.fillStyle = t.color;
+                ctx.font = "800 17px sans-serif";
+                ctx.textAlign = "center";
+                ctx.fillText(t.text, t.x, t.y);
+                ctx.restore();
+            }
+
+            drawActiveTool();
+        }
+
+        requestAnimationFrame(loop);
+    }
+</script>
+</body>
+</html>
